@@ -100,7 +100,18 @@
                             <input type="checkbox" name="ids" value="{{ p.pk }}" class="h-4 w-4 text-primary focus:ring-primary border-slate-300 rounded row-check">
                         </td>
                         <td class="px-6 py-4">{{ p.sku }}</td>
-                        <td class="px-6 py-4">{{ p.name }}</td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                {% if p.image %}
+                                <img src="{{ p.image.url }}" alt="{{ p.name }}" class="w-10 h-10 rounded-lg object-cover border border-slate-100 shrink-0" loading="lazy">
+                                {% else %}
+                                <span class="w-10 h-10 rounded-lg bg-slate-100 text-slate-400 flex items-center justify-center shrink-0">
+                                    <iconify-icon icon="solar:gallery-linear" width="18"></iconify-icon>
+                                </span>
+                                {% endif %}
+                                <span>{{ p.name }}</span>
+                            </div>
+                        </td>
                         <td class="px-6 py-4">{{ p.category.name|default:"--" }}</td>
                         <td class="px-6 py-4">{{ p.cost_price|floatformat:0 }} {{ shop.currency }}</td>
                         <td class="px-6 py-4">{{ p.sale_price|floatformat:0 }} {{ shop.currency }}</td>

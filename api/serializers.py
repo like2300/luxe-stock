@@ -419,13 +419,15 @@ class ProductSerializer(serializers.ModelSerializer):
     level_label = serializers.SerializerMethodField()
     is_low = serializers.BooleanField(read_only=True)
     currency = serializers.SerializerMethodField()
+    image = serializers.ImageField(required=False, allow_null=True)
+    image_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
         fields = [
             "uuid", "name", "sku", "barcode", "category", "category_name",
             "cost_price", "sale_price", "quantity", "alert_threshold",
-            "description", "level", "level_label", "is_low", "currency",
+            "description", "image", "image_url", "level", "level_label", "is_low", "currency",
             "created_at", "updated_at", "deleted_at",
         ]
         read_only_fields = [
@@ -438,6 +440,20 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_currency(self, obj) -> str:
         return obj.shop.currency
+
+    def get_image_url(self, obj) -> str | None:
+        return obj.image.url if obj.image else None
+
+    def validate_image(self, value):
+        # Mêmes règles que core.forms.ProductForm : 5 Mo, JPEG/PNG/WebP/GIF.
+        return clean_image_upload(
+            value,
+            max_bytes=5 * 1024 * 1024,
+            max_label="5 Mo",
+            allowed_types={"image/jpeg", "image/png", "image/webp", "image/gif"},
+            formats_label="JPEG, PNG, WebP ou GIF",
+            field_label="Image",
+        )
 
     def get_level_label(self, obj) -> str:
         return LEVEL_LABELS.get(obj.level, obj.level)

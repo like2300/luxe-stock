@@ -218,10 +218,14 @@ class ProfileForm(StyledFormMixin, forms.ModelForm):
 
 
 class ProductForm(StyledFormMixin, forms.ModelForm):
+    MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 Mo
+    ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+
     class Meta:
         model = Product
-        fields = ["name", "sku", "barcode", "category", "cost_price", "sale_price", "quantity", "alert_threshold", "description"]
+        fields = ["name", "sku", "barcode", "category", "cost_price", "sale_price", "quantity", "alert_threshold", "image", "description"]
         widgets = {
+            "image": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp,image/gif"}),
             "description": forms.Textarea(attrs={"rows": 3}),
             # Espace pour l'icone de code-barres pose devant le champ.
             "barcode": forms.TextInput(attrs={"class": "pl-10", "autocomplete": "off"}),
@@ -269,6 +273,16 @@ class ProductForm(StyledFormMixin, forms.ModelForm):
                     f"Le code-barres {barcode} est déjà attribué à un autre produit de cette boutique."
                 )
         return barcode
+
+    def clean_image(self):
+        return clean_image_upload(
+            self.cleaned_data.get("image"),
+            max_bytes=self.MAX_IMAGE_BYTES,
+            max_label="5 Mo",
+            allowed_types=self.ALLOWED_IMAGE_TYPES,
+            formats_label="JPEG, PNG, WebP ou GIF",
+            field_label="Image",
+        )
 
     def clean_quantity(self):
         q = self.cleaned_data["quantity"]

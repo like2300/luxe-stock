@@ -285,6 +285,7 @@ class Product(SoftDeleteMixin, models.Model):
     quantity = models.IntegerField("Quantité en stock", default=0)
     alert_threshold = models.PositiveIntegerField("Seuil d'alerte", default=5)
     description = models.TextField("Description", blank=True)
+    image = models.ImageField("Image du produit", upload_to="products/", blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -354,7 +354,7 @@ def product_create(request):
     scanned = request.GET.get("barcode", "").strip()[:64]
     if scanned and shop.barcode_field_enabled:
         initial["barcode"] = scanned
-    form = ProductForm(request.POST or None, shop=shop, initial=initial)
+    form = ProductForm(request.POST or None, request.FILES or None, shop=shop, initial=initial)
     categories = Category.objects.filter(shop=shop).order_by("name")
     
     if request.method == "POST" and form.is_valid():
@@ -393,7 +393,7 @@ def product_edit(request, pk):
     # ModelForm._post_clean() recopie les données validées sur l'instance, donc
     # p.quantity vaut déjà la nouvelle valeur si on relit l'attribut après coup.
     before = p.quantity
-    form = ProductForm(request.POST or None, instance=p, shop=request.shop)
+    form = ProductForm(request.POST or None, request.FILES or None, instance=p, shop=request.shop)
     if request.method == "POST" and form.is_valid():
         form.save()
         p.refresh_from_db()

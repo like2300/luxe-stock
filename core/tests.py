@@ -1401,3 +1401,58 @@ class CategoryEditTests(TestCase):
         self.assertRedirects(r, reverse("category_list"))
         self.category.refresh_from_db()
         self.assertEqual(self.category.name, "Sodas")
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="tests-media-"))
+class ProductImageTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(settings.MEDIA_ROOT, ignore_errors=True)
+        super().tearDownClass()
+
+    def setUp(self):
+        self.user = User.objects.create_user("boss", password="Zx9!kqPw72")
+        self.shop = Shop.objects.create(owner=self.user, name="Ma Boutique", currency="FCFA")
+        Membership.objects.create(user=self.user, shop=self.shop, is_owner=True)
+        self.client.login(username="boss", password="Zx9!kqPw72")
+
+    def _data(self, **extra):
+        data = {"name": "Sac", "sku": "", "cost_price": "10", "sale_price": "20",
+                "quantity": "0", "alert_threshold": "5", "description": ""}
+        data.update(extra)
+        return data
+
+    def test_create_product_with_image_shows_thumbnail(self):
+        r = self.client.post(reverse("product_create"), self._data(image=image_upload("sac.png")))
+        self.assertRedirects(r, reverse("product_list"))
+        p = Product.objects.get(name="Sac")
+        self.assertTrue(p.image.name.startswith("products/"))
+        self.assertContains(self.client.get(reverse("product_list")), p.image.url)
+
+    def test_edit_keeps_then_replaces_image(self):
+        self.client.post(reverse("product_create"), self._data(image=image_upload("a.png")))
+        p = Product.objects.get(name="Sac")
+        first = p.image.name
+        # Sans nouveau fichier, l'image existante est conservée.
+        self.client.post(reverse("product_edit", args=[p.pk]), self._data(sku=p.sku))
+        p.refresh_from_db()
+        self.assertEqual(p.image.name, first)
+        self.client.post(reverse("product_edit", args=[p.pk]),
+                         self._data(sku=p.sku, image=image_upload("b.png", color="blue")))
+        p.refresh_from_db()
+        self.assertNotEqual(p.image.name, first)
+
+    def test_rejects_non_image_file(self):
+        fake = SimpleUploadedFile("x.png", b"pas une image", content_type="image/png")
+        r = self.client.post(reverse("product_create"), self._data(image=fake))
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Product.objects.filter(name="Sac").exists())
+
+    def test_api_upload_image(self):
+        from api.tests.factories import api_client_for
+
+        api = api_client_for(self.user)
+        r = api.post("/api/v1/products/", {"name": "Montre", "sale_price": "50",
+                                            "image": image_upload("m.png")}, format="multipart")
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertTrue(r.json()["image_url"].startswith("/media/products/"))
